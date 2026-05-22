@@ -11,10 +11,12 @@ node_modules
 dist
 dist-ssr
 .output
+.vercel/output/
 .vinxi
 .tanstack/**
 .nitro
 *.local
+node_modules/.nitro
 
 # Environment variables
 .env
@@ -42,3 +44,4 @@ bunfig.toml
 *.njsproj
 *.sln
 *.sw?
+.vercel
