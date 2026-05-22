@@ -23,6 +23,14 @@ dist-ssr
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
+wrangler.jsonc
+
+# Bun (using npm)
+bun.lock
+bunfig.toml
+
+# Lovable Cloud IDE metadata
+.lovable/
 
 # Editor directories and files
 .vscode/*
