@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Outlet, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -80,6 +80,8 @@ function Discussions() {
         ))}
         {data?.length === 0 && <p className="p-10 text-center text-muted-foreground">No questions yet.</p>}
       </div>
+
+      <Outlet />
     </div>
   );
 }

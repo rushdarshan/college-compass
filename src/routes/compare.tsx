@@ -50,11 +50,25 @@ function ComparePage() {
   if (!data) return null;
 
   type Row = NonNullable<typeof data>[number];
-  const rows: { label: string; render: (c: Row) => React.ReactNode }[] = [
+  const compareColleges = data as Array<Row & {
+    ranking?: number | null;
+    placement_rate?: number | null;
+    fees_max?: number | null;
+    highest_package?: number | null;
+  }>;
+
+  const rows: Array<{
+    label: string;
+    render: (c: Row) => React.ReactNode;
+    winner?: {
+      mode: "min" | "max";
+      score: (c: Row) => number | null | undefined;
+    };
+  }> = [
     { label: "Location", render: (c) => `${c.city}, ${c.state}` },
     { label: "Type", render: (c) => c.type },
     { label: "Category", render: (c) => c.category },
-    { label: "NIRF rank", render: (c) => c.ranking ? `#${c.ranking}` : "—" },
+    { label: "NIRF rank", render: (c) => (c.ranking ? `#${c.ranking}` : "—"), winner: { mode: "min", score: (c) => c.ranking } },
     {
       label: "Rating",
       render: (c) => (
@@ -63,12 +77,13 @@ function ComparePage() {
         </span>
       ),
     },
-    { label: "Total fees", render: (c) => formatRange(c.fees_min, c.fees_max) },
-    { label: "Avg package", render: (c) => formatINR(c.avg_package) },
-    { label: "Highest package", render: (c) => formatINR(c.highest_package) },
-    { label: "Placement rate", render: (c) => c.placement_rate ? `${c.placement_rate}%` : "—" },
+    { label: "Total fees", render: (c) => formatRange(c.fees_min, c.fees_max), winner: { mode: "min", score: (c) => c.fees_max } },
+    { label: "Avg package", render: (c) => formatINR(c.avg_package), winner: { mode: "max", score: (c) => c.avg_package } },
+    { label: "Highest package", render: (c) => formatINR(c.highest_package), winner: { mode: "max", score: (c) => c.highest_package } },
+    { label: "Placement rate", render: (c) => (c.placement_rate ? `${c.placement_rate}%` : "—"), winner: { mode: "max", score: (c) => c.placement_rate } },
     { label: "Top recruiters", render: (c) => (c.top_recruiters ?? []).slice(0, 3).join(", ") || "—" },
   ];
+  const summary = buildCompareSummary(compareColleges);
 
   return (
     <div className="container-page py-10">
@@ -88,31 +103,115 @@ function ComparePage() {
         )}
       </div>
 
+      {summary.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-3">
+          {summary.map((item) => (
+            <div key={item.label} className="rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground shadow-xs">
+              <span className="text-muted-foreground">{item.label}:</span> <span className="font-medium">{item.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="overflow-x-auto mt-8 border border-border rounded-lg">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[56rem] table-fixed text-sm">
           <thead>
             <tr className="bg-surface">
               <th className="p-4 text-left text-xs uppercase tracking-widest text-muted-foreground w-44">Attribute</th>
-              {data.map((c) => (
-                <th key={c.id} className="p-4 text-left align-top">
-                  <div className="aspect-[16/9] bg-surface-2 rounded mb-3 overflow-hidden">
+              {compareColleges.map((c) => (
+                <th key={c.id} className="p-4 text-left align-top w-[18rem]">
+                  <div className="aspect-[16/9] w-full bg-surface-2 rounded mb-3 overflow-hidden">
                     {c.hero_image_url && <img src={c.hero_image_url} alt={c.name} className="w-full h-full object-cover" />}
                   </div>
-                  <Link to="/colleges/$slug" params={{ slug: c.slug }} className="font-display text-xl hover:text-ember">{c.name}</Link>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link to="/colleges/$slug" params={{ slug: c.slug }} className="font-display text-xl hover:text-ember">{c.name}</Link>
+                    {summary.some((item) => item.value === c.name) && (
+                      <span className="rounded-full bg-ember/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-ember">
+                        Leader
+                      </span>
+                    )}
+                  </div>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.label} className="border-t border-border">
-                <td className="p-4 text-xs uppercase tracking-widest text-muted-foreground">{r.label}</td>
-                {data.map((c) => <td key={c.id} className="p-4">{r.render(c)}</td>)}
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const bestIndex = r.winner ? getWinnerIndex(compareColleges, r.winner.mode, r.winner.score) : -1;
+
+              return (
+                <tr key={r.label} className="border-t border-border">
+                  <td className="p-4 text-xs uppercase tracking-widest text-muted-foreground">{r.label}</td>
+                  {compareColleges.map((c, index) => (
+                    <td key={c.id} className="p-4 align-top">
+                      {bestIndex === index ? (
+                        <span className="inline-flex items-center gap-2 rounded-full bg-ember/10 px-3 py-1 font-medium text-ember">
+                          <span className="text-[10px] uppercase tracking-widest">Best</span>
+                          <span>{r.render(c)}</span>
+                        </span>
+                      ) : (
+                        r.render(c)
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
     </div>
   );
+}
+
+type CompareSummaryItem = {
+  label: string;
+  value: string;
+};
+
+function buildCompareSummary(colleges: Array<{ name: string; ranking?: number | null; placement_rate?: number | null; fees_max?: number | null; highest_package?: number | null }>) {
+  const summary: CompareSummaryItem[] = [];
+
+  const topRanked = pickWinner(colleges, "min", (college) => college.ranking);
+  const bestPlacements = pickWinner(colleges, "max", (college) => college.placement_rate);
+  const lowestFee = pickWinner(colleges, "min", (college) => college.fees_max);
+  const highestPackage = pickWinner(colleges, "max", (college) => college.highest_package);
+
+  if (topRanked) summary.push({ label: "Top ranked", value: topRanked.name });
+  if (bestPlacements) summary.push({ label: "Best placements", value: bestPlacements.name });
+  if (lowestFee) summary.push({ label: "Lowest fee", value: lowestFee.name });
+  if (highestPackage) summary.push({ label: "Highest package", value: highestPackage.name });
+
+  return summary;
+}
+
+function getWinnerIndex<T>(items: T[], mode: "min" | "max", score: (item: T) => number | null | undefined) {
+  let bestIndex = -1;
+  let bestScore: number | undefined;
+
+  items.forEach((item, index) => {
+    const current = score(item);
+    if (current === null || current === undefined) return;
+    if (bestIndex === -1) {
+      bestIndex = index;
+      bestScore = current;
+      return;
+    }
+
+    if (mode === "min" ? current < (bestScore ?? current) : current > (bestScore ?? current)) {
+      bestIndex = index;
+      bestScore = current;
+    }
+  });
+
+  return bestIndex;
+}
+
+function pickWinner<T extends { name: string }>(
+  items: T[],
+  mode: "min" | "max",
+  score: (item: T) => number | null | undefined,
+) {
+  const winnerIndex = getWinnerIndex(items, mode, score);
+  return winnerIndex >= 0 ? items[winnerIndex] : null;
 }

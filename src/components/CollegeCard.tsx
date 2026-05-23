@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { Star, MapPin, Bookmark, BookmarkCheck } from "lucide-react";
 import { formatRange, formatINR } from "@/lib/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +10,7 @@ type College = {
   id: string; slug: string; name: string; city: string; state: string;
   type: string; category: string; fees_min: number; fees_max: number;
   rating: number; rating_count: number; ranking: number | null;
-  hero_image_url: string | null; avg_package: number | null;
+  hero_image_url: string | null; official_website_url: string | null; avg_package: number | null;
 };
 
 export function CollegeCard({
@@ -38,42 +37,42 @@ export function CollegeCard({
   });
 
   return (
-    <article className={`group relative bg-card border border-border rounded-lg overflow-hidden hover:border-foreground/40 transition-colors ${compact ? "" : ""}`}>
-      <Link to="/colleges/$slug" params={{ slug: college.slug }} className="block">
-        <div className="aspect-[16/9] bg-surface-2 overflow-hidden">
+    <article className={`group relative h-full bg-card border border-border rounded-lg overflow-hidden hover:border-foreground/40 transition-colors ${compact ? "" : ""}`}>
+      <a href={college.official_website_url ?? "/"} target="_blank" rel="noreferrer" className="flex h-full flex-col">
+        <div className="aspect-[16/9] shrink-0 bg-surface-2 overflow-hidden">
           {college.hero_image_url && (
             <img src={college.hero_image_url} alt={college.name} loading="lazy"
               className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" />
           )}
         </div>
-        <div className="p-5">
+        <div className="flex flex-1 flex-col p-5">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{college.category} · {college.type}</div>
-              <h3 className="font-display text-xl mt-1 leading-tight truncate">{college.name}</h3>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
-                <MapPin className="size-3" /> {college.city}, {college.state}
+              <h3 className="font-display text-xl mt-1 leading-tight line-clamp-2 min-h-[3rem]">{college.name}</h3>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1 line-clamp-1 min-h-[1rem]">
+                <MapPin className="size-3 shrink-0" /> <span>{college.city}, {college.state}</span>
               </div>
             </div>
             {college.ranking && (
-              <span className="text-[10px] uppercase tracking-wider bg-foreground text-primary-foreground px-2 py-1 rounded shrink-0">
+              <span className="text-[10px] uppercase tracking-wider bg-foreground text-primary-foreground px-2 py-1 rounded shrink-0 whitespace-nowrap">
                 #{college.ranking} NIRF
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between mt-4 pt-4 border-t border-border text-sm">
-            <span className="flex items-center gap-1">
+          <div className="mt-auto pt-4 border-t border-border text-sm flex flex-wrap items-center justify-between gap-3">
+            <span className="flex items-center gap-1 shrink-0">
               <Star className="size-3.5 fill-ember text-ember" />
               <strong>{college.rating}</strong>
               <span className="text-muted-foreground text-xs">({college.rating_count})</span>
             </span>
-            <span className="text-muted-foreground text-xs">{formatRange(college.fees_min, college.fees_max)}</span>
+            <span className="text-muted-foreground text-xs shrink-0">{formatRange(college.fees_min, college.fees_max)}</span>
             {college.avg_package ? (
-              <span className="text-xs"><span className="text-muted-foreground">avg </span>{formatINR(college.avg_package)}</span>
+              <span className="text-xs shrink-0"><span className="text-muted-foreground">avg </span>{formatINR(college.avg_package)}</span>
             ) : null}
           </div>
         </div>
-      </Link>
+      </a>
       <div className="absolute top-3 right-3 flex gap-2">
         {selectable && (
           <button
